@@ -1,34 +1,34 @@
-# cli-mcp-template
-Project template for CLIs and MCP servers with the shared test suite
+# wunschkennzeichen-cli
 
-> **Hinweis:** Die Fabrik, die aus dieser Vorlage Werkzeuge baut (Workflow, UX-Gate, Pipeline), liegt jetzt in [smlfg/software-factory](https://github.com/smlfg/software-factory). Die Vorlage selbst bleibt vorerst hier.
+Freie Wunschkennzeichen bei Kfz-Zulassungsstellen mit eKOL-WKZ suchen, beobachten und reservieren – per Ort oder Unterscheidungszeichen statt URL und `LICENSEIDENTIFIER`.
 
-## Schritt 0: UX-Spec zuerst
+## Schnellstart
 
-Der komplette Ablauf steht in [agent-learnings/WORKFLOW.md](https://github.com/smlfg/agent-learnings/blob/main/WORKFLOW.md).
+```bash
+pipx install git+https://github.com/smlfg/wunschkennzeichen-cli
+wunschkennzeichen stellen pader
+wunschkennzeichen suche Paderborn "PB QA 7??" --limit 5
+wunschkennzeichen frei Paderborn PB-QA700
+wunschkennzeichen login
+wunschkennzeichen reservieren Paderborn PB-QA700
+```
 
-1. Vor jeder Codezeile `docs/UX.md` ausfüllen (Vorlage liegt hier): die 3 wichtigsten Nutzer-Aufgaben als abtippbare Terminal-Sitzungen (pipx-Installation, `<tool> login`, Suche per Name, schreibende Aktion bis zur letzten Seite mit `[j/N]`), dazu alle live erkundeten Formularschritte und Fixtures unter `tests/fixtures/ux/`.
-2. Spec prüfen: `python3 tests/harness/ux_spec.py docs/UX.md`
-3. Gate nach dem Bau (beide müssen grün sein, sonst ist der Build nicht fertig):
-   - `python3 tests/harness/ux_check.py .` (UX-Lint UX01–UX08)
-   - `python3 tests/harness/ux_session.py .` (spielt die Sitzungen im Pseudo-Terminal gegen einen Fake-Server durch und prüft, dass ALLE Formularschritte gesendet werden)
+`reservieren` zeigt vor dem Absenden Stelle, Kennzeichen, Gebühr und Anschrift und fragt `[j/N]`. Mit `N`, Enter oder Strg+D wird nichts gesendet; `--confirm` ist nur für Agenten ohne Terminal. Personendaten kommen aus `wunschkennzeichen login` (Config 0600) oder für Agenten aus `WKZ_VORNAME`, `WKZ_NACHNAME`, `WKZ_GEBURTSDATUM`, `WKZ_STRASSE`, `WKZ_HAUSNUMMER`, `WKZ_PLZ` und `WKZ_ORT`.
 
-`tests/harness/` wird unverändert aus agent-learnings übernommen.
+Für Tests und Entwicklung überschreibt `WUNSCHKENNZEICHEN_BASE_URL` die Basis-URL der gewählten Stelle durch einen Fake-eKOL-Server. `WUNSCHKENNZEICHEN_HEUTE=JJJJ-MM-TT` macht datumsabhängige Ausgaben deterministisch.
 
-## Pflichtregel: Bedienbarkeit für Menschen
+## Stellen, Suche und Muster
 
-Jede CLI muss für Menschen bedienbar sein: `login`-Kommando statt nur Env, Namen statt IDs, interaktive Bestätigung im TTY, `--confirm` nur für Agenten, README-Schnellstart.
+`wunschkennzeichen stellen [SUCHWORT]` listet die mitgelieferten Zulassungsstellen. `stellen`, `suche`, `frei`, `watch` und `reservieren` akzeptieren einen Ort, Kreis, ein Unterscheidungszeichen oder einen Teilstring; bei Mehrdeutigkeit folgt im Terminal eine nummerierte Auswahl.
 
-- `login` fragt im Terminal interaktiv (Passwort per getpass) und speichert im Schlüsselbund oder in einer Config-Datei mit 0600; dazu `logout` und `whoami`/`status` ohne Passwort-Ausgabe. Env-Variablen überschreiben die Config (für Agenten).
-- Namen/Freitext positional (`tool book volleyball`, `tool search fahrrad`); mehrere Treffer → nummerierte Auswahl im TTY, ohne TTY Liste + Exit Usage.
-- Schreibende Aktionen: im TTY „… verbindlich? [j/N]“; `--confirm`/`--yes` nur für Agenten; ohne TTY und ohne Flag kein Request.
-- Terminal-Ausgabe lesbar; JSON mit `--json` oder wenn stdout kein Terminal ist.
-- Fehler nennen den nächsten Schritt, keine Tracebacks bei EOF/Strg+C/fehlender optionaler Abhängigkeit.
-- README beginnt mit „Schnellstart“: `pipx install git+https://github.com/smlfg/<repo>`, Login, ein typischer Befehl.
+Muster dürfen `?` und `*` enthalten, zum Beispiel `"PB QA 7??"` oder `"PB-QA7??"`. Zusätzliche Filter: `--art normal|elektro|saison|historisch|motorrad`, `--buchstaben gleich|auf|ab` (gleiche, aufsteigende, absteigende Buchstaben) und `--ziffern schnaps|auf|ab|symmetrisch|glatt|zwilling` (Schnapszahl, aufsteigend, absteigend, symmetrisch, glatte Zahl, Zwillinge). `--limit N` begrenzt die Ausgabe auf höchstens 100 Treffer.
 
-### Pflicht-QA-Prüfpunkt „Bedienbarkeit für Menschen“
+`wunschkennzeichen watch STELLE MUSTER` merkt sich den Ausgangsstand unter `~/.local/state/wunschkennzeichen-cli` (Datei 0600, Ordner 0700) und meldet beim nächsten Aufruf nur neu frei gewordene Kennzeichen. Der erste Aufruf zeigt den Ausgangsstand. Für cron gedacht, höflich mit maximal einer Suche pro Aufruf und höchstens fünf Mustern.
 
-1. Frisch per `pipx install git+…` installieren, Befehl direkt im PATH aufrufen.
-2. Haupt-Use-Case nur mit `--help` im Pseudo-Terminal (`script -qc "…" /dev/null`) durchspielen: `login` interaktiv, Suche per Name, Bestätigungsfrage mit „N“ → nichts gesendet.
-3. Ohne Login: Fehlermeldung nennt `tool login`.
-4. FAIL, wenn eine Kernaktion nur über Env-Variablen, interne IDs oder `--confirm` erreichbar ist.
+## Reservieren und Daten
+
+Eine Reservierung ist eine schreibende Aktion. Das Tool prüft zuerst die Verfügbarkeit, zeigt die Zusammenfassung und sendet erst nach `j` die Personendaten und die Bestätigung. Die Schritte nach der Personendaten-Seite sind im Fake-Server nachgebaut; gegen eine echte Zulassungsstelle wird nie automatisch abgesendet. `wunschkennzeichen login` speichert die Personendaten in `~/.config/wunschkennzeichen-cli/person.json` mit Rechten 0600; `login --zeigen` zeigt sie maskiert, `logout` löscht sie. `wunschkennzeichen config stelle Paderborn` setzt die Standardstelle.
+
+## Entwicklung
+
+Die Bedienbarkeit für Menschen ist als UX-Spec in [docs/UX.md](docs/UX.md) festgehalten. Vor jeder Codezeile muss `python3 tests/harness/ux_check.py . --spec-only` grün sein; nach dem Bau prüfen `python3 tests/harness/ux_check.py .` und `python3 tests/harness/ux_session.py .` alle Sitzungen und Formularschritte gegen den Fake-Server. `tests/harness/` wird unverändert übernommen und nie abgeschwächt.
