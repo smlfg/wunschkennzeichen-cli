@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Kreis Paderborn",
+    "orte": ["Paderborn", "Büren", "Kreis Paderborn"],
+    "unterscheidungszeichen": ["PB", "BÜR"],
+    "base_url": "https://ekol.kreis-paderborn.de/wkz/",
+    "licenseidentifier": null,
+    "status": "ok",
+    "regel": "1 Buchstabe mit 1–4 Ziffern oder 2 Buchstaben mit 1–4 Ziffern; HJ, KZ, NS, SA und SS sind nicht erlaubt."
+  },
+  {
+    "name": "StädteRegion Aachen",
+    "orte": ["Aachen", "StädteRegion Aachen", "Städteregion Aachen"],
+    "unterscheidungszeichen": ["AC", "MON"],
+    "base_url": "https://kfz-egov.regioit.de/wkz/",
+    "licenseidentifier": "aachen_staedteregion_default",
+    "status": "ok",
+    "regel": "Die erlaubten Längen stehen im Hinweistext der Stelle; HJ, KZ, NS, SA und SS sind nicht erlaubt."
+  },
+  {
+    "name": "Kreis Düren",
+    "orte": ["Düren", "Kreis Düren"],
+    "unterscheidungszeichen": ["DN"],
+    "base_url": "https://kfz-egov.regioit.de/wkz/",
+    "licenseidentifier": "dueren_kreis",
+    "status": "ok",
+    "regel": "Die erlaubten Längen stehen im Hinweistext der Stelle; HJ, KZ, NS, SA und SS sind nicht erlaubt."
+  },
+  {
+    "name": "Kreis Coesfeld",
+    "orte": ["Coesfeld", "Lüdinghausen", "Kreis Coesfeld"],
+    "unterscheidungszeichen": ["COE", "LH"],
+    "base_url": "https://www.kreis-coesfeld.de/wkz/",
+    "licenseidentifier": "coe",
+    "status": "ok",
+    "regel": "Die erlaubten Längen stehen im Hinweistext der Stelle; HJ, KZ, NS, SA und SS sind nicht erlaubt."
+  },
+  {
+    "name": "Landkreis Peine",
+    "orte": ["Peine", "Landkreis Peine"],
+    "unterscheidungszeichen": ["PE"],
+    "base_url": "https://wkz.landkreis-peine.de/wkz/?renderer=responsive",
+    "licenseidentifier": null,
+    "status": "ok",
+    "regel": "1 Buchstabe mit 2, 3 oder 4 Ziffern oder 2 Buchstaben mit 1, 2, 3 oder 4 Ziffern; HJ, KZ, NS, SA und SS sind nicht erlaubt."
+  },
+  {
+    "name": "Stadt Leipzig",
+    "orte": ["Leipzig", "Stadt Leipzig"],
+    "unterscheidungszeichen": ["L"],
+    "base_url": "https://kennzeichen.leipzig.de/wkz/",
+    "licenseidentifier": "leipzig_stadt",
+    "status": "captcha",
+    "regel": "Die Stelle verlangt eine Sicherheitsabfrage."
+  },
+  {
+    "name": "Stadt Dresden",
+    "orte": ["Dresden", "Stadt Dresden"],
+    "unterscheidungszeichen": ["DD"],
+    "base_url": "https://wunschkennzeichen.dresden.de/wkz/",
+    "licenseidentifier": "dresden",
+    "status": "captcha",
+    "regel": "Die Stelle verlangt eine Sicherheitsabfrage (verificationcode)."
+  },
+  {
+    "name": "Stadt Wuppertal",
+    "orte": ["Wuppertal", "Stadt Wuppertal"],
+    "unterscheidungszeichen": ["W"],
+    "base_url": "https://wkz.wuppertal.de/wkz/",
+    "licenseidentifier": null,
+    "status": "cloudflare",
+    "regel": "Die Stelle ist durch Cloudflare geschützt."
+  }
+]
