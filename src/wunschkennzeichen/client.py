@@ -157,11 +157,17 @@ class EkzClient:
     ) -> Page:
         self._throttle(url)
         payload = _encode(data, charset) if data is not None else None
+        headers = None
+        if isinstance(payload, bytes):
+            headers = {
+                "Content-Type": f"application/x-www-form-urlencoded; charset={charset}"
+            }
         try:
             response = self.session.request(
                 method,
                 url,
                 data=payload,
+                headers=headers,
                 timeout=self.timeout,
                 allow_redirects=False,
             )

@@ -44,3 +44,25 @@ def test_client_nutzt_licenseidentifier_ohne_override():
     aachen = instance(licenseidentifier="aachen_staedteregion_default")
     client = EkzClient(aachen)
     assert "LICENSEIDENTIFIER=aachen_staedteregion_default" in client.base_url
+
+
+def test_post_mit_cp1252_setzt_content_type(monkeypatch):
+    client = EkzClient(instance())
+    captured = {}
+
+    def fake_request(method, url, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            content=b"<!DOCTYPE html><html><body>OK</body></html>",
+            headers={"Content-Type": "text/html; charset=Cp1252"},
+            status_code=200,
+            url=url,
+        )
+
+    monkeypatch.setattr(client.session, "request", fake_request)
+    client._request("POST", "https://example.invalid/wkz/controller", {"name": "Müller"}, "Cp1252")
+
+    assert isinstance(captured["data"], bytes)
+    assert captured["headers"]["Content-Type"] == (
+        "application/x-www-form-urlencoded; charset=Cp1252"
+    )
