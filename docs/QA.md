@@ -8,13 +8,13 @@
 
 ## Ergebnis
 
-**47 von 51 Prüfungen OK, 4 FAIL.** Die FAILs sind belegt, aber gemäß Auftrag nicht im Code behoben.
+**51 von 51 Prüfungen OK.** Die vier anfangs belegten FAILs (#33–#36) sind in S6 behoben und live nachgeprüft.
 
 | # | Prüfung | Befehl | Erwartet | Ergebnis | Beleg (gekürzt) |
 |---|---|---|---|---|---|
 | 1 | Frische Installation | `pipx install git+https://…` (Protokoll) | Installation erfolgreich, `wunschkennzeichen` im PATH | OK | `installed package wunschkennzeichen-cli 0.1.0` |
 | 2 | Version/Help | `wunschkennzeichen --version`; `--help`; ohne Argumente | je Exit 0, verständlich | OK | `wunschkennzeichen 0.1.0`; Usage mit 8 Befehlen; Exit 0 |
-| 3 | Testsuite | `scratch/venv/bin/pytest -q` | grün | OK | `92 passed in 94.19s` |
+| 3 | Testsuite | `scratch/venv/bin/pytest -q` | grün | OK | `97 passed in 70.76s` (nach Fixes) |
 | 4 | UX-Gate statisch | `python3 tests/harness/ux_check.py .` | PASS | OK | UX00–UX09 alle PASS |
 | 5 | UX-Gate Sitzungen | `python3 tests/harness/ux_session.py .` | PASS | OK | alle 5 Sitzungen, Lauf a/b PASS |
 | 6 | Schnellstart Stelle | `wunschkennzeichen stellen pader` (PTY) | Kreis Paderborn | OK | `Kreis Paderborn (PB, BÜR) – …` |
@@ -44,10 +44,10 @@
 | 30 | Filter glatte Zahl | `… --ziffern glatt …` | jede Ziffernfolge endet auf 0 | OK | 100 Treffer, 0 Verletzungen |
 | 31 | Filter Zwillinge | `… --ziffern zwilling …` | jede Ziffernfolge wiederholt sich | OK | 100 Treffer, 0 Verletzungen |
 | 32 | Live-Instanz Paderborn | Suche/frei live | Daten der richtigen Stelle | OK | `Kreis Paderborn (PB)`, plausible Treffer |
-| 33 | Live-Instanz Aachen | `suche Aachen "AC AA 1*" --limit 3` | Treffer | **FAIL** | `Die Anwendung hat den Zugriff für die aktuelle Aktion verweigert.` Exit 1 |
-| 34 | Live-Instanz Düren | `suche Düren "DN AA 1*" --limit 3` | Treffer | **FAIL** | gleiche Sitzungsfehlermeldung, Exit 1 |
-| 35 | Live-Instanz Coesfeld | `suche Coesfeld "COE AA 1*" --limit 3` | Treffer | **FAIL** | gleiche Sitzungsfehlermeldung, Exit 1 |
-| 36 | Live-Instanz Peine | `suche Peine "PE AA 1*" --limit 3` | Treffer | **FAIL** | `Die Antwort ist kein HTML (falscher Inhaltstyp).` Exit 1 |
+| 33 | Live-Instanz Aachen | `suche Aachen "AC AA 1*" --limit 3` | Treffer | OK (nach Fix 05bd0c0) | live: `mindestens 100 frei …`; `AC-AA 1003` (`scratch/qa/200-live-aachen-after.json`) |
+| 34 | Live-Instanz Düren | `suche Düren "DN AA 1*" --limit 3` | Treffer | OK (nach Fix 05bd0c0) | live: Exit 0, `Kreis Düren (DN)`, 0 freie (`scratch/qa/201-live-dueren-after.json`) |
+| 35 | Live-Instanz Coesfeld | `suche Coesfeld "COE AA 1*" --limit 3` | Treffer | OK (nach Fix 05bd0c0) | live: Exit 0, `Kreis Coesfeld (COE)`, 0 freie (`scratch/qa/202-live-coesfeld-after.json`) |
+| 36 | Live-Instanz Peine | `suche Peine "PE AA 1*" --limit 3` | Treffer | OK (nach Fix e3865d4) | live: `mindestens 100 frei …`; `PE-AA 101` (`scratch/qa/203-live-peine-after.json`) |
 | 37 | Aachen mit Basis-Override | `WUNSCHKENNZEICHEN_BASE_URL=https://kfz-egov.regioit.de/wkz/ suche Aachen …` | Treffer | OK | `mindestens 100 frei …`; `AC-AA 1003` |
 | 38 | Düren/Coesfeld mit Override | analog mit jeweiliger Basis-URL | plausible Antwort | OK | `Kreis Düren (DN)` bzw. `Kreis Coesfeld (COE)`, Exit 0 |
 | 39 | Captcha Leipzig/Dresden | `suche Leipzig …`; `suche Dresden …` | Exit 1, Browser-URL, keine Umgehung | OK | `Sicherheitsabfrage`; `Im Browser öffnen: https://…` |
@@ -64,12 +64,12 @@
 | 50 | JSON-Modus | `--json` vor/nach dem Unterkommando, Pipe | genau ein valides JSON-Objekt | OK | alle geprüften Ausgaben mit `json.load` lesbar |
 | 51 | Lokale Vorprüfung | `suche … "PB QA 12345"`; `frei … PB-SS123` | Exit 2 ohne Quellanfrage | OK | `Zu viele Ziffern …`; `Buchstabenkombination SS ist nicht erlaubt.` |
 
-## Offene FAILs
+## Behobene FAILs (Nachprüfung S6)
 
-1. **Aachen, Düren, Coesfeld scheitern live** (`docs/QA.md` #33–#35). Ursache: `build_base_url()` in `src/wunschkennzeichen/client.py` gibt bei fehlendem `WUNSCHKENNZEICHEN_BASE_URL` die nackte `base_url` zurück und ignoriert `licenseidentifier`. Der Debug-Lauf zeigt `BASE https://kfz-egov.regioit.de/wkz/` ohne `?LICENSEIDENTIFIER=…`; mit Override (der den Parameter ergänzt) liefern dieselben Stellen Daten. Betroffen sind alle lesenden Befehle dieser Stellen.
-2. **Peine scheitert live** (`docs/QA.md` #36). Ursache: Bei Nicht-UTF-8-Formularen (`accept-charset=Cp1252`) sendet der Client den urlencodierten Body als Bytes; `requests` setzt dann keinen `Content-Type: application/x-www-form-urlencoded`. Peine antwortet mit `text/plain` und `Fehler in Sitzungszuordnung`, das Tool meldet „kein HTML“. Mit explizitem Content-Type liefert dieselbe Anfrage HTML.
+1. **Aachen, Düren, Coesfeld (ehemals #33–#35)** sind mit Commit `05bd0c0` behoben: `build_base_url()` hängt den `licenseidentifier` auch ohne `WUNSCHKENNZEICHEN_BASE_URL` an die Basis-URL an. Live nachgeprüft mit `suche Aachen "AC AA 1*" --limit 3` (`AC-AA 1003`), `suche Düren "DN AA 1*" --limit 3` (Exit 0) und `suche Coesfeld "COE AA 1*" --limit 3` (Exit 0); Protokolle `scratch/qa/200-live-aachen-after.json`, `201-live-dueren-after.json`, `202-live-coesfeld-after.json`.
+2. **Peine (ehemals #36)** ist mit Commit `e3865d4` behoben: Bei urlencodierten Bytes setzt der Client jetzt `Content-Type: application/x-www-form-urlencoded; charset=<Instanz-Charset>`. Live nachgeprüft mit `suche Peine "PE AA 1*" --limit 3` (`mindestens 100 frei`, `PE-AA 101`, Exit 0); Protokoll `scratch/qa/203-live-peine-after.json`.
 
-Beide Ursachen sind mit read-only-Aufrufen belegt (`scratch/qa/97-debug-aachen.log`, `scratch/qa/98-debug-peine.log`, `scratch/qa/99-peine-ct.log`); der Code wurde im QA-Schritt bewusst nicht geändert.
+Ursprungsbelege: `scratch/qa/97-debug-aachen.log`, `scratch/qa/98-debug-peine.log`, `scratch/qa/99-peine-ct.log`.
 
 ## Hinweise ohne FAIL
 
