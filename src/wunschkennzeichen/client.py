@@ -33,10 +33,10 @@ NO_RESULTS_RE = re.compile(
     r"Es konnten keine freien Kennzeichen gefunden werden", re.I
 )
 INVALID_LETTERS_RE = re.compile(
-    r"Kennzeichen\s+Buchstaben:\s*([^<>]+)", re.I
+    r"Kennzeichen\s+Buchstaben:\s*([^<.\n]+?)(?:\.|$)", re.I
 )
 INVALID_NUMBERS_RE = re.compile(
-    r"Kennzeichen\s+Ziffern:\s*([^<>]+)", re.I
+    r"Kennzeichen\s+Ziffern:\s*([^<.\n]+?)(?:\.|$)", re.I
 )
 NEXT_TEXT_RE = re.compile(r"n(?:ä|ae)chste\s+Seite", re.I)
 ART_TOKENS = {
@@ -544,6 +544,27 @@ class EkzClient:
         page = self.submit_search(page, pattern, buchstaben, ziffern)
         return page, rule
 
+    def _start_search(
+        self,
+        pattern: Pattern,
+        art: str = "normal",
+        buchstaben: str | None = None,
+        ziffern: str | None = None,
+    ) -> tuple[Page, str]:
+        try:
+            return self._search_to_results(pattern, art, buchstaben, ziffern)
+        except SessionError:
+            self.session.cookies.clear()
+            self._last_request = 0.0
+            try:
+                return self._search_to_results(pattern, art, buchstaben, ziffern)
+            except SessionError as exc:
+                raise SessionError(
+                    exc.message,
+                    "Nächster Schritt: Erneut versuchen; bei Wiederholung später "
+                    "erneut oder im Browser öffnen.",
+                ) from None
+
     def search(
         self,
         pattern: Pattern,
@@ -552,7 +573,7 @@ class EkzClient:
         ziffern: str | None = None,
         limit: int = 20,
     ) -> SearchOutcome:
-        page, rule = self._search_to_results(pattern, art, buchstaben, ziffern)
+        page, rule = self._start_search(pattern, art, buchstaben, ziffern)
         hits: list[str] = []
         displays: dict[str, str] = {}
         seen: set[str] = set()
@@ -591,7 +612,7 @@ class EkzClient:
         )
 
     def find_exact(self, pattern: Pattern) -> tuple[str | None, Page]:
-        page, _rule = self._search_to_results(pattern)
+        page, _rule = self._start_search(pattern)
         parsed = self._parse_result(page)
         if parsed.no_results:
             return None, page
