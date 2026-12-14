@@ -66,10 +66,8 @@ class SearchOutcome:
 
 
 def build_base_url(instance: Instance, override: str | None) -> str:
-    if not override:
-        return instance.base_url
-    parts = urlsplit(override)
-    if not parts.scheme or not parts.netloc:
+    parts = urlsplit(override if override else instance.base_url)
+    if override and (not parts.scheme or not parts.netloc):
         raise InputError(
             f"{BASE_URL_ENV} ist keine gültige URL: {override!r}.",
             f"Nächster Schritt: {BASE_URL_ENV} auf http(s)://… setzen oder entfernen.",
