@@ -1,7 +1,10 @@
 scratch/
 __pycache__/
+*.py[cod]
 *.egg-info/
 build/
 dist/
 .venv/
 .pytest_cache/
+verdict.json
+verify-gate-report.json
