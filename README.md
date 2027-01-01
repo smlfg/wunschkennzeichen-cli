@@ -80,6 +80,16 @@ Das Werkzeug nutzt die öffentliche HTML-Oberfläche der Zulassungsstellen, kein
 
 Die Bedienbarkeit für Menschen ist als UX-Spec in [docs/UX.md](docs/UX.md) festgehalten. Vor jeder Codezeile muss `python3 tests/harness/ux_check.py . --spec-only` grün sein; nach dem Bau prüfen `python3 tests/harness/ux_check.py .` und `python3 tests/harness/ux_session.py .` alle Sitzungen und Formularschritte gegen den Fake-Server. Die Akzeptanztests liegen unter `tests/acceptance/`. `tests/harness/` wird unverändert übernommen und nie abgeschwächt.
 
+## Verifikation
+
+Offline-Gate (pytest unit/acceptance/harness, pii_guard), JSON-Verdict auf stdout:
+
+```bash
+python3 scripts/verify_gate.py
+```
+
+Git-Hook aktivieren: `git config core.hooksPath .githooks`
+
 ## Lizenz
 
 MIT, Copyright smlfg. Siehe [LICENSE](LICENSE).
